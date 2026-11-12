@@ -1,0 +1,159 @@
+direction: down
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 28
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 22; bold: true }
+  }
+  client: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 10; font-size: 14 }
+  }
+  cross: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; border-radius: 6; font-size: 13 }
+  }
+  ctrl: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 13 }
+  }
+  svc: {
+    style: { fill: "#dbeafe"; stroke: "#2563eb"; border-radius: 6; font-size: 13 }
+  }
+  data: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; border-radius: 6; font-size: 13 }
+  }
+  store: {
+    shape: cylinder
+    style: { fill: "#ffedd5"; stroke: "#ea580c"; border-radius: 6; font-size: 13 }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-dash: 4; border-radius: 6; font-size: 13 }
+  }
+  async: {
+    style: { fill: "#fce7f3"; stroke: "#db2777"; border-radius: 6; font-size: 13 }
+  }
+  layer: {
+    style: { stroke: "#94a3b8"; stroke-dash: 2; border-radius: 14; font-size: 15; bold: true; font-color: "#334155"; fill: "#fbfdff" }
+  }
+}
+
+title: "美年大健康体检管理系统 · 分层架构　|　Spring Boot 3.5.6 + Java 21 + MyBatis" {
+  class: title
+}
+
+# ================= ① 接入层 =================
+L1: ① 接入层 · 客户端与外部调用方 {
+  class: layer
+  direction: right
+  c1: 业务端 front {
+    class: client
+    c1a: "Vue3 + Element Plus\n体检商城 · 下单 · 预约"
+  }
+  c2: 管理端 mis {
+    class: client
+    c2a: "Vue3 + Element Plus\n套餐 · 订单 · 体检 · 调流"
+  }
+  c3: App 端 app {
+    class: client
+    c3a: "科室分流推荐\nGET /app/flowRegulation"
+  }
+  c4: 第三方回调 {
+    class: ext
+    c4a: "微信支付回调\n腾讯云 IM 回调"
+  }
+}
+
+# ================= ② 横切层 =================
+L2: ② 接入网关与横切关注点 {
+  class: layer
+  direction: right
+  g1: "HTTPS 443\nkeystore.p12" { class: cross }
+  g2: "Sa-Token 鉴权\n三套登录类型" { class: cross }
+  g3: "XSS 过滤\nXSSFilter" { class: cross }
+  g4: "CORS 跨域\nCorsConfig" { class: cross }
+  g5: "全局异常\nExceptionAdvice" { class: cross }
+  g6: "分页改写\nSHARDINGSPHERE_HINT" { class: cross }
+  g7: "接口文档\nKnife4j" { class: cross }
+}
+
+# ================= ③ 接口层 =================
+L3: ③ 接口层 · Controller 共 20 个 {
+  class: layer
+  direction: right
+  ct1: "front 业务端\n7 个 Controller" { class: ctrl }
+  ct2: "mis 管理端\n12 个 Controller" { class: ctrl }
+  ct3: "app 应用端\n1 个 Controller" { class: ctrl }
+  ct4: "WebSocket\n/websocket/push/message" { class: ctrl }
+}
+
+# ================= ④ 业务层 =================
+L4: ④ 业务层 · Service 核心能力 {
+  class: layer
+  direction: right
+  s1: "认证与权限\nSa-Token + RBAC" { class: svc }
+  s2: "套餐与促销\nQLExpress 规则引擎" { class: svc }
+  s3: "订单与支付\nPayGateway 双实现" { class: svc }
+  s4: "体检预约\nLua 原子扣减号源" { class: svc }
+  s5: "签到与人脸\n活体检测 + 1:1 比对" { class: svc }
+  s6: "体检执行\n项目结果录入" { class: svc }
+  s7: "科室调流\n权重 / 优先级" { class: svc }
+  s8: "报告生成\nPOI 导出" { class: svc }
+}
+
+# ================= ⑤ 数据访问层 =================
+L5: ⑤ 数据访问层 {
+  class: layer
+  direction: right
+  d1: "MyBatis Mapper\n21 个 XML" { class: data }
+  d2: "Spring Cache\nRedis 缓存抽象" { class: data }
+  d3: "RedisTemplate\nStringRedisTemplate" { class: data }
+  d4: "MongoTemplate\n快照 / 结果" { class: data }
+  d5: "MinioClient\n对象存储 SDK" { class: data }
+}
+
+# ================= ⑥ 存储 =================
+L6: ⑥ 存储与中间件 {
+  class: layer
+  direction: right
+  st1: "MySQL 8.0\nShardingSphere-Proxy :3320" { class: store }
+  st2: "Redis :6379\n缓存 · 会话 · 分布式锁" { class: store }
+  st3: "MongoDB :27017\n体检快照 / 项目明细" { class: store }
+  st4: "MinIO :9000\n签到照片" { class: store }
+}
+
+# ================= ⑦ 外部云服务 =================
+L7: ⑦ 外部云服务 {
+  class: layer
+  direction: right
+  e1: "微信支付 v3\nNative 扫码支付" { class: ext }
+  e2: "腾讯云 IM\n客服会话" { class: ext }
+  e3: "腾讯云人脸识别\niai 人员库" { class: ext }
+  e4: "华为云 OCR\n快递运单识别" { class: ext }
+}
+
+# ================= ⑧ 异步与调度 =================
+L8: ⑧ 异步与调度 {
+  class: layer
+  direction: right
+  t1: "taskExecutor\ncore 10 / max 20" { class: async }
+  t2: "ioTaskExecutor\nCPU×2 / CPU×4" { class: async }
+  t3: "cpuTaskExecutor\nCPU+1" { class: async }
+  t4: "@Scheduled ×5\n关单 · 号源 · 调流 · 报告" { class: async }
+  t5: "Redis 过期监听\n二维码超时关单" { class: async }
+}
+
+# ================= 连线 =================
+title -> L1: "" { style: { stroke-width: 0; opacity: 0; fill: transparent } }
+L1 -> L2: "HTTP / WebSocket"
+L2 -> L3
+L3 -> L4: "接口调用"
+L4 -> L5
+L5 -> L6
+L6 -> L7: "SDK / HTTPS"
+L7 -> L8: "（异步任务同样访问存储层）" { style: { stroke-dash: 3; stroke: "#94a3b8" } }
+
+L1.c4.c4a -> L3.ct3: "回调再调用" { style.stroke: "#64748b"; style.stroke-dash: 3 }

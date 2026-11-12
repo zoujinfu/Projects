@@ -1,0 +1,178 @@
+@import url("../style.less");
+
+.panel-container {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: #f0f4f8;
+  box-sizing: border-box;
+  align-items: flex-start;
+
+  .chat {
+    // 聊天区吃掉剩余宽度，右侧信息面板固定宽度（见 .customer-info）。
+    // 原来写死 flex: 0 0 65%，1440/1600 屏下右栏只剩 370~430px，
+    // 订单表四列（序号80/套餐名200/购买日期120/状态100）撑不下，分页行被裁掉。
+    flex: 1 1 0;
+    min-width: 0;
+    height: 800px;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+    .chat-page {
+      width: 100%;
+      height: 100%;
+
+      .chat-layout {
+        height: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      font-size: 16px;
+      color: #999;
+    }
+  }
+
+  .customer-info {
+    // 固定宽度而不是 flex:1：右栏至少要 ~460px 才能放下订单表四列 + 分页
+    // （分页 layout 是 total,sizes,prev,pager,next,jumper，实测最少 453px），
+    // 让聊天区去自适应剩余空间，比两边都按比例分更稳。
+    flex: 0 0 460px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 600px;
+
+    .box-card {
+      flex-shrink: 0;
+      cursor: default;
+      user-select: none;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+      :deep(.el-card__body) {
+        padding: 20px;
+      }
+
+      .info {
+        display: flex;
+        align-items: flex-start;
+
+        .right {
+          margin-left: 15px;
+          flex: 1;
+          min-width: 0;
+
+          .customer-name {
+            color: @font-color-1;
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0 0 8px 0;
+          }
+
+          .customer-desc {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 0;
+            font-size: 13px;
+            color: #666;
+            gap: 4px;
+
+            .icon {
+              font-size: 14px;
+              color: #999;
+            }
+
+            .value {
+              margin-right: 16px;
+              &:last-of-type {
+                margin-right: 0;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .statistic-card {
+      padding: 12px 0;
+      text-align: center;
+
+      .title {
+        font-size: 13px;
+        color: #999;
+        margin-bottom: 4px;
+      }
+    }
+
+    .orders-table {
+      flex: 1;
+      margin-top: 16px;
+      min-height: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+      :deep(.el-table) {
+        border-radius: 8px;
+        overflow: hidden;
+      }
+    }
+
+    // 分页 - 保留 EP 原始样式，左对齐
+    .el-pagination {
+      margin-top: 16px;
+      flex-shrink: 0;
+    }
+  }
+}
+
+// 全局统计数字样式
+.el-statistic {
+  --el-statistic-content-font-size: 24px;
+  --el-statistic-content-font-weight: 600;
+  --el-statistic-content-color: #1890ff;
+}
+
+// 响应式适配
+// 注意：右栏是固定 460px（订单表四列 + 分页的物理下限），
+// 所以这里不能再给 .chat 按百分比定宽，否则窄屏下两者相加会超出容器
+// （1280 下曾出现 55% + 460px + gap > 986px，右栏被裁掉一截）。
+// 统一让聊天区 flex:1 吃掉剩余空间即可。
+@media screen and (max-width: 1400px) {
+  .panel-container .chat {
+    flex: 1 1 0;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .panel-container {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+
+    .chat {
+      flex: 0 0 400px;
+      width: 100%;
+      height: 400px;
+    }
+
+    .customer-info {
+      flex: 1;
+      height: auto;
+      min-height: 400px;
+    }
+  }
+}
+

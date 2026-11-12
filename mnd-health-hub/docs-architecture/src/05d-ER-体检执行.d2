@@ -1,0 +1,61 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 26
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 20; bold: true }
+  }
+  tbl: {
+    shape: rectangle
+    style: { fill: "#ffffff"; stroke: "#2563eb"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl2: {
+    shape: rectangle
+    style: { fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl3: {
+    shape: rectangle
+    style: { fill: "#faf5ff"; stroke: "#a855f7"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl4: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#f59e0b"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl5: {
+    shape: rectangle
+    style: { fill: "#fef2f2"; stroke: "#ef4444"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl6: {
+    shape: rectangle
+    style: { fill: "#ecfeff"; stroke: "#06b6d4"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl7: {
+    shape: rectangle
+    style: { fill: "#fdf4ff"; stroke: "#c026d3"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  note: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; stroke-dash: 3; border-radius: 6; font-size: 14 }
+  }
+}
+
+title: "数据模型 ④　体检执行（MySQL 4 表 + MongoDB 1 集合）" { class: title }
+
+appt: "med_exam_appointment\n────────────────────────────\nid                int  PK\nappointment_no    varchar ◀ 预约号\norder_id          int  FK\nappointment_date  varchar\npatient_name      varchar\ngender            varchar\nid_card_no        varchar\nbirth_date        varchar\nphone             varchar\naddress           varchar\ncompany           varchar\nstatus            tinyint ◀ 1-4\ncheckin_time      varchar\ncreate_time       varchar" { class: tbl5 }
+limit: "med_appointment_limit\n──────────────────────────────\nid                int  PK\nappointment_date  varchar ◀ 日期\nactual_limit      int  ◀ 上限\nmax_limit         int\nactual_count      int  ◀ 已约\nremark            varchar\ncreate_time       varchar" { class: tbl5 }
+flow: "med_department_flow\n────────────────────────────\nid               int  PK\ndepartment_name  varchar\ncurrent_count    int  ◀ 当前人数\nmax_capacity     int  ◀ 最大容量\nweight           int  ◀ 权重\npriority         int  ◀ 优先级\nbeacon_uuid      varchar ◀ 信标" { class: tbl5 }
+report: "med_exam_report\n────────────────────────────\nid              int  PK\nappointment_id  int  FK\nreport_id       varchar\nstatus          tinyint ◀ 0-2\nfile_url        varchar ◀ MinIO\nexpress_no      varchar ◀ 运单号\nexpress_date    varchar\nexam_date       varchar\ncreate_time     varchar" { class: tbl5 }
+result: "checkup_result（MongoDB）\n──────────────────────────\n_id       ObjectId  PK\nuuid      varchar ◀ = 预约号\nplace     array   ◀ 科室列表\ncheckup   array   ◀ 应检项目\nresult    array   ◀ 实测结果" { class: tbl6 }
+note3: "⚠ 两条关键链路\n──────────────────────────────────\n【预约】Redis appointment#日期 用 Lua 原子扣减\n   actualCount ↔ actualLimit，成功后回写本表，\n   保证「Redis 快、MySQL 为准」最终一致\n\n【调流】自动：rank = (weight/Σweight)\n              × (max_capacity - current_count)\n          手动：order by priority desc, weight\n   结果 push 进 Redis flow_regulation 列表\n\n【签到】人脸通过后按快照项建 checkup_result\n   空结果单，医生再逐项录入" { class: note }
+
+appt -> limit: "appointment_date　按日限流"
+appt -> report: "appointment_id　一对一"
+appt -> result: "appointment_no ↔ uuid"
+flow -> note3: ""
+appt -> note3: ""

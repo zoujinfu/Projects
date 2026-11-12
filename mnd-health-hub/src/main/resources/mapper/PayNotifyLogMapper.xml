@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.PayNotifyLogMapper">
+    <insert id="insert" parameterType="com.mnd.healthhub.db.entity.PayNotifyLogEntity" useGeneratedKeys="true" keyProperty="id">
+        insert into pay_notify_log (out_trade_no, transaction_id, trade_state, amount_fen, verify_result,
+                                    process_state, raw_body, raw_headers, create_time)
+        values (#{outTradeNo}, #{transactionId}, #{tradeState}, #{amountFen}, #{verifyResult},
+                #{processState}, #{rawBody}, #{rawHeaders}, now())
+    </insert>
+</mapper>

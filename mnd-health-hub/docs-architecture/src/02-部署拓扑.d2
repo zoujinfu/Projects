@@ -1,0 +1,142 @@
+direction: down
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 30
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 22; bold: true }
+  }
+  client: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 8; font-size: 14 }
+  }
+  band: {
+    style: { stroke: "#64748b"; stroke-width: 2; border-radius: 14; font-size: 15; bold: true; font-color: "#334155"; fill: "#fbfdff" }
+  }
+  app: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 8; font-size: 14 }
+  }
+  docker: {
+    style: { stroke: "#0891b2"; stroke-width: 2; border-radius: 12; font-size: 14; bold: true; font-color: "#0e7490"; fill: "#ecfeff" }
+  }
+  master: {
+    shape: cylinder
+    style: { fill: "#fee2e2"; stroke: "#dc2626"; stroke-width: 2; border-radius: 6; font-size: 13 }
+  }
+  replica: {
+    shape: cylinder
+    style: { fill: "#ffedd5"; stroke: "#ea580c"; border-radius: 6; font-size: 13 }
+  }
+  sec: {
+    shape: cylinder
+    style: { fill: "#f1f5f9"; stroke: "#94a3b8"; border-radius: 6; font-size: 13 }
+  }
+  proxy: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 8; font-size: 13 }
+  }
+  store: {
+    shape: cylinder
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; border-radius: 6; font-size: 13 }
+  }
+  external: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-dash: 4; border-radius: 8; font-size: 13 }
+  }
+  note: {
+    style: { fill: "#fef2f2"; stroke: "#f87171"; stroke-dash: 3; border-radius: 6; font-size: 12; font-color: "#b91c1c" }
+  }
+}
+
+title: "美年大健康体检管理系统 · 部署拓扑　|　单机 Docker Compose 开发环境" {
+  class: title
+}
+
+# ================= 客户端 =================
+client: ① 客户端与外部发起方 {
+  class: client
+  direction: right
+  b1: "浏览器 · 业务端\n/front"
+  b2: "浏览器 · 管理端\n/mis"
+  b3: "移动 App\n调流推荐"
+  b4: "微信 / 腾讯云\n回调发起方"
+}
+
+# ================= 应用进程 =================
+appBand: ② 宿主机 · 应用进程（直跑，非容器） {
+  class: band
+  direction: right
+  app1: "mnd-health-hub\nSpring Boot 3.5.6" { class: app }
+  app2: "8080 · HTTPS（自签 keystore.p12）\ncontext-path = /api" { class: app }
+  app3: "JDK 21（mise 管理）\nJAVA_HOME 必须显式指定" { class: app }
+}
+
+# ================= 中间件 =================
+mwBand: ③ 其他中间件（Docker 容器 · restart=always） {
+  class: docker
+  direction: right
+  r1: "redis 7　:6379\n缓存 · 会话 · 分布式锁" { class: store }
+  r2: "mongo 8.0.1　:27017\n体检快照 / 项目明细" { class: store }
+  r3: "minio　:9000 / 9001\n签到照片对象存储" { class: store }
+}
+
+# ================= 数据代理 =================
+proxyBand: ④ 数据代理层（Docker 容器） {
+  class: docker
+  direction: right
+  p1: "shardingsphere-proxy 5.4.0\n127.0.0.1:3320 → 容器 3307" { class: proxy }
+  zk: "zookeeper 3.8.1\n:2181 / :2888 / :3888" { class: store }
+  zkn: "Cluster 模式：读写分离规则\n只认 ZooKeeper，本地 yaml 不生效" { class: proxy }
+}
+
+# ================= MySQL 集群 =================
+mysqlBand: ⑤ MySQL 8.0 集群（Docker 容器） {
+  class: docker
+  direction: right
+
+  ga: A 组 · 一主两从 {
+    class: band
+    direction: down
+    a_m: "mysql_a_m　:3306\n★ 唯一可写主库" { class: master }
+    a_s1: "mysql_a_s1　:3307\n只读从库" { class: replica }
+    a_s2: "mysql_a_s2　:3308\n只读从库" { class: replica }
+  }
+
+  gb: B 组 · 一主两从 {
+    class: band
+    direction: down
+    b_m: "mysql_b_m　:3309\nSECONDARY" { class: sec }
+    b_s1: "mysql_b_s1　:3310\n只读从库" { class: replica }
+    b_s2: "mysql_b_s2　:3311\n只读从库" { class: replica }
+  }
+
+  arb: "mysql_arbitrator　:3312\nMGR 仲裁节点" { class: sec }
+}
+
+# ================= 外部云 =================
+cloud: ⑥ 外部云服务（公网 HTTPS） {
+  class: external
+  direction: right
+  e1: "微信支付 v3\nNative 扫码 / 退款"
+  e2: "腾讯云 IM\n客服会话 UserSig"
+  e3: "腾讯云人脸识别 iai\n人员库 + 活体检测"
+  e4: "华为云 OCR\n快递运单识别"
+}
+
+# ================= 运维红线 =================
+warn: ⚠️ 运维红线（2026-11-07 真实事故教训） {
+  class: note
+  direction: right
+  w1: "禁止在 mysql_a_s1 / a_s2 / b_s1 / b_s2 上手工建库建表：从库本地 DDL 以本地 UUID 写 binlog，\n与主库回放流撞名即报 Error 1007，SQL 线程停摆且不会自愈"
+  w2: "做 SQL 实验请起一次性容器：docker run --rm -it mysql:8.0"
+}
+
+# ================= 数据流（纯单向 DAG，避免回边打乱布局）=================
+client -> appBand: "HTTPS 443\n（回调经 /api/front/pay/notify）"
+appBand -> mwBand: "Lettuce / Mongo URI / S3 API"
+appBand -> proxyBand: "JDBC :3320　root/root"
+appBand -> cloud: "SDK 调用\n（微信回调反向进入）"
+
+proxyBand -> mysqlBand: "读写路由：写→a_m / 读→a_s1,a_s2"

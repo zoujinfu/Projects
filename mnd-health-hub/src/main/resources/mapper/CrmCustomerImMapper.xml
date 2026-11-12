@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.CrmCustomerImMapper">
+
+    <!-- 记录客户 IM 账号最后登录时间：没有就插入，有就更新（依赖 customer_id 上的唯一索引 idx_customer_id） -->
+    <insert id="insertOrUpdate" parameterType="java.lang.Integer">
+        INSERT INTO crm_customer_im (customer_id, last_login_time)
+        VALUES (#{customerId}, NOW()) ON DUPLICATE KEY UPDATE last_login_time = NOW()
+    </insert>
+
+</mapper>

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.SysUserMapper">
+    <insert id="save" parameterType="com.mnd.healthhub.db.entity.SysUserEntity">
+        insert into sys_user
+            (username, password, real_name, gender, mobile, email, hire_date, dept_id, role_ids,is_super_admin,user_status)
+        values (#{username}, #{password}, #{realName}, #{gender}, #{mobile}, #{email}, #{hireDate}, #{deptId}, #{roleIds},0,1)
+    </insert>
+    <!-- Update password by user ID and old password -->
+    <update id="updatePasswordByUserId">
+        update sys_user
+        set password = #{encryptedNewPassword}
+        where user_id = #{userId} and password = #{encryptedOldPassword}
+    </update>
+    <!-- Update user information by user ID -->
+    <update id="updateById" parameterType="com.mnd.healthhub.db.entity.SysUserEntity">
+        update sys_user
+        set real_name = #{realName}, gender = #{gender}, mobile = #{mobile}, email = #{email}, hire_date = #{hireDate}, dept_id = #{deptId}, role_ids = #{roleIds}
+        where user_id = #{userId}
+    </update>
+    <update id="updateStatus" parameterType="java.lang.Integer">
+        update sys_user
+        set user_status = 2
+        where user_id = #{userId}
+    </update>
+    <delete id="deleteByIds">
+        delete from sys_user where user_id in
+        <foreach collection="array" item="userId" open="(" close=")" separator=",">
+            #{userId}
+        </foreach>
+    </delete>
+    <!-- Query permissions by user ID -->
+    <select id="selectPermissionsByUserId" resultType="java.lang.String" parameterType="int">
+        select p.permission_code
+        from sys_user u
+        join sys_role r
+        on json_contains(u.role_ids, cast(r.role_id as json))
+        join sys_permission p
+        on json_contains(r.permission_ids, cast(p.permission_id as json))
+        where u.user_id = #{userId} and u.user_status = 1
+    </select>
+    <!-- Query user ID by username and encrypted password -->
+    <select id="findUserIdByCredentials" resultType="java.lang.Integer">
+        select u.user_id
+        from sys_user u
+        where u.username = #{username} and u.password = #{encryptedPassword}
+        and u.user_status = 1
+    </select>
+    <!-- Query username by user ID -->
+    <select id="findUsernameByUserId" resultType="java.lang.String" parameterType="java.lang.Integer">
+        select u.username
+        from sys_user u
+        where u.user_id = #{userId}
+        and u.user_status = 1
+    </select>
+    <!-- Query page list of users -->
+    <select id="selectPageList" resultType="java.util.Map">
+        select u.user_id as userId, u.real_name as realName, u.gender,
+               u.mobile, u.email, u.hire_date as hireDate, d.dept_name as deptName,
+               u.user_status as userStatus,u.is_super_admin as isSuperAdmin,
+            (select group_concat(a.role_name separator ",")
+            from sys_role a
+            where json_contains(u.role_ids,cast(a.role_id as json))) as roles
+        from sys_user u
+        left join sys_department d on u.dept_id = d.id
+    <where><if test="gender != null and gender != ''">
+            and u.gender = #{gender}
+        </if><if test="deptId != null ">
+            and u.dept_id = #{deptId}
+        </if><if test="userStatus != null ">
+            and u.user_status = #{userStatus}
+        </if><if test="roleId != null ">
+            and exists(
+                select 1 from sys_role r
+                where json_contains(u.role_ids,cast(r.role_id as json))
+                and r.role_id = #{roleId}
+            )
+        </if><if test="realName != null and realName != ''">
+            and u.real_name like concat('%',#{realName},'%')
+        </if></where>
+        order by u.user_id
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <!-- Query total count of users -->
+    <select id="selectPageCount" resultType="java.lang.Long">
+        select count(*) from sys_user u
+        left join sys_department d on d.id = u.dept_id
+        <where><if test="gender != null and gender != ''">
+                and u.gender = #{gender}
+            </if><if test="deptId != null ">
+                and u.dept_id = #{deptId}
+            </if><if test="userStatus != null ">
+                and u.user_status = #{userStatus}
+            </if><if test="roleId != null ">
+                and exists(
+                    select 1 from sys_role r
+                    where json_contains(u.role_ids,cast(r.role_id as json))
+                    and r.role_id = #{roleId}
+                )
+            </if><if test="realName != null and realName != ''">
+                and u.real_name like concat('%',#{realName},'%')
+            </if></where>
+    </select>
+    <!-- Query user ID by username -->
+    <select id="findUserIdByUsername" resultType="java.lang.Integer" parameterType="java.lang.String">
+        select u.user_id
+        from sys_user u
+        where u.username = #{username}
+        limit 1
+    </select>
+    <!-- Query user information by user ID -->
+    <select id="selectById" resultType="java.util.Map">
+        select real_name as realName, username, gender, mobile, email, hire_date as hireDate, dept_id as deptId, role_ids as roleIds
+        from sys_user where user_id = #{userId}
+    </select>
+    <select id="getDoctorProfile" resultType="java.util.Map" parameterType="int">
+        select
+            real_name as username,
+            gender,
+            mobile
+        from sys_user where user_id = #{userId} limit 1
+    </select>
+</mapper>

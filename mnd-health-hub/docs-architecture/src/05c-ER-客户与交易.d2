@@ -1,0 +1,61 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 26
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 20; bold: true }
+  }
+  tbl: {
+    shape: rectangle
+    style: { fill: "#ffffff"; stroke: "#2563eb"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl2: {
+    shape: rectangle
+    style: { fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl3: {
+    shape: rectangle
+    style: { fill: "#faf5ff"; stroke: "#a855f7"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl4: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#f59e0b"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl5: {
+    shape: rectangle
+    style: { fill: "#fef2f2"; stroke: "#ef4444"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl6: {
+    shape: rectangle
+    style: { fill: "#ecfeff"; stroke: "#06b6d4"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl7: {
+    shape: rectangle
+    style: { fill: "#fdf4ff"; stroke: "#c026d3"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  note: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; stroke-dash: 3; border-radius: 6; font-size: 14 }
+  }
+}
+
+title: "数据模型 ③　客户与交易 · 5 张表（MySQL）" { class: title }
+
+customer: "crm_customer\n──────────────────────────\nid             int  PK\ncustomer_name  varchar\ngender         varchar\nphone          varchar\nphoto_url      varchar\nregister_time  datetime" { class: tbl3 }
+cust_im: "crm_customer_im\n──────────────────────────\nid               int  PK\ncustomer_id      int  FK\nlast_login_time  datetime" { class: tbl3 }
+cust_loc: "crm_customer_location\n──────────────────────────\nid             int  PK\ncustomer_id    int  FK\nbeacon_uuid    varchar ◀ 信标\ndepartment_id  int     FK\ncreate_time    datetime" { class: tbl3 }
+order: "trade_order\n──────────────────────────\norder_id       int     PK\nout_trade_no   varchar ◀ 商户单号\ncustomer_id    int     FK\ngoods_id       int     FK\ngoods_title    varchar\ngoods_price    decimal\ngoods_image    varchar\nquantity       int\ntotal_amount   decimal\ntransaction_id varchar ◀ 微信单号\norder_status   tinyint ◀ 1-6\nsnapshot_id    varchar FK\nout_refund_no  varchar\ncreate_date    varchar\nrefund_date    varchar" { class: tbl4 }
+notify: "pay_notify_log\n──────────────────────────\nid             bigint  PK\nout_trade_no   varchar\ntransaction_id varchar\ntrade_state    varchar\namount_fen     int\nverify_result  tinyint ◀ 验签\nprocess_state  tinyint ◀ 处理\nraw_body       text    ◀ 原报文\nraw_headers    text\ncreate_time    datetime" { class: tbl4 }
+note2: "⚠ order_status 状态机\n──────────────────────────────\n1 未付款 → 2 已关闭（超时/取消）\n1 未付款 → 3 已付款（回调/查单）\n3 已付款 → 4 已退款（退款回调）\n3 已付款 → 5 已预约（预约成功）\n5 已预约 → 6 已完成（暂无写入点）\n\n代码只写 1/2/3/4/5，6 无入口；\n所有改单 SQL 都带 order_status 守卫，\n与回调并发时只有一方生效（天然幂等）\n\n重复受理退款由 refund_date 当日次数风控" { class: note }
+
+customer -> cust_im: "customer_id　一对一"
+customer -> cust_loc: "customer_id　一对多"
+customer -> order: "customer_id　一对多"
+order -> notify: "out_trade_no　日志"
+order -> note2: ""

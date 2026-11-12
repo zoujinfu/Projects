@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.MedAppointmentLimitMapper">
+    <insert id="saveOrUpdateAppointmentLimit"
+            parameterType="java.util.Map">
+        insert into med_appointment_limit
+            (appointment_date, actual_limit, max_limit, actual_count, remark,create_time)
+        values (#{appointmentDate},#{actualLimit},#{maxLimit},1,#{remark},now())
+        on duplicate key update actual_count = actual_count + 1
+
+    </insert>
+
+    <select id="selectByOrderId" resultType="java.util.Map" parameterType="java.lang.Integer">
+        select patient_name as patientName,
+               gender,
+               phone,
+               appointment_date as appointmentDate,
+               status,
+               timestampdiff(year ,birth_date,now()) as age
+        from med_exam_appointment
+        where order_id = #{orderId}
+    </select>
+    <select id="selectLimitRulesByDateRange" resultType="java.util.Map">
+        select appointment_date as appointmentDate,
+                actual_limit as actualLimit,
+                actual_count as actualCount,
+                max_limit as maxLimit
+        from med_appointment_limit
+        where appointment_date between #{startDate} and #{endDate}
+        order by appointment_date
+    </select>
+
+    <select id="selectByAppointmentDate" resultType="java.util.Map">
+        select appointment_date as appointmentDate,
+               actual_limit     as actualLimit,
+               max_limit        as maxLimit,
+               actual_count     as actualCount
+        from med_appointment_limit
+        where appointment_date = #{date}
+    </select>
+    <!--
+      按预约主键查预约号与该预约所属订单的快照ID。
+
+      【原实现按身份证号 + 当天查，有两个问题】
+      1. 同一人当天有 2 个套餐时会查出 2 行，MyBatis selectOne 直接抛
+         "Expected one result (or null) to be returned by selectOne(), but found: 2"，
+         签到在改完状态后失败回滚，顾客永远签不上（线上已实测复现）。
+      2. 即使补 limit 1 也不对：它和「本次要签的那一条」没有关联，
+         可能拿到 A 预约的号配上 B 预约的快照，导致体检项目错配。
+
+      改为主键定位后，预约号与快照必定属于同一条预约，且天然唯一。
+    -->
+    <select id="selectAppointmentNoAndSnapshotId" resultType="java.util.Map" parameterType="java.lang.Integer">
+        select a.appointment_no as appointmentNo,
+               o.snapshot_id    as snapshotId
+        from med_exam_appointment a join trade_order o on o.order_id = a.order_id
+        where a.id = #{appointmentId}
+    </select>
+    <select id="selectSummaryById" resultType="java.util.Map" parameterType="java.lang.Integer">
+        select a.appointment_no as appointmentNo,
+               a.appointment_date as appointmentDate,
+               a.gender,
+               a.phone,
+               a.patient_name as patientName,
+               TIMESTAMPDIFF(year,a.birth_date,now()) as age,
+               a.id_card_no as idCardNo,
+               a.company,
+               a.order_id,
+               o.snapshot_id as snapshotId
+        from med_exam_appointment a join trade_order o on o.order_id = a.order_id
+        where a.id = #{appointmentId} limit 1
+    </select>
+</mapper>

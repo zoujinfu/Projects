@@ -1,0 +1,43 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  svc: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  mid: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  db: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+}
+
+客户: 客户浏览器 { class: actor }
+前端: 前端 Vue3 { class: actor }
+后端: Spring Boot { class: svc }
+Redis: Redis 7 { class: mid }
+MySQL: MySQL 8.0 { class: db }
+
+# 场景二　体检预约（互斥锁 + Lua 原子扣号源 + 失败回滚）
+客户 -> 前端: 选择日期，提交预约
+前端 -> 后端: POST /api/front/appointment
+后端 -> Redis: "SETNX appointment:lock:order:{订单号} 10s"
+后端 -> 后端: 抢锁失败 → 返回「预约处理中」
+后端 -> 后端: 抢锁成功 → 注册事务完成回调释放锁
+后端 -> MySQL: 幂等校验 countAppointmentsByOrderId
+后端 -> 后端: 已存在预约 → 返回「请勿重复提交」
+后端 -> Redis: EVAL updateRedisAppointment.lua
+Redis -> 后端: 1 成功 / 0 已满 / -1 key 不存在
+后端 -> 后端: 返回 0 → 「当天预约已满」
+后端 -> MySQL: 插入 med_exam_appointment
+后端 -> MySQL: upsert med_appointment_limit（记录 actualLimit）
+后端 -> MySQL: trade_order 置 5 已预约
+后端 -> 后端: 提交事务 → 回调里删除锁
+后端 --> 前端: R.ok("预约成功")
+前端 --> 客户: 预约成功

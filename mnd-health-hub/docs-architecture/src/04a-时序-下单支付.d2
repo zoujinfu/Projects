@@ -1,0 +1,48 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  svc: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  mid: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  db: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+}
+
+客户: 客户浏览器 { class: actor }
+前端: 前端 Vue3 { class: actor }
+后端: Spring Boot { class: svc }
+Redis: Redis 7 { class: mid }
+MySQL: MySQL 8.0 { class: db }
+微信: 微信支付 { class: ext }
+
+# 场景一　下单支付全链路（QLExpress 计价 → 微信 Native → 回调改单）
+客户 -> 前端: 点击「立即购买」
+前端 -> 后端: POST /api/front/order/create
+后端 -> 后端: 查套餐快照（Mongo）算价
+后端 -> 后端: QLExpress 执行促销规则
+后端 -> 后端: 优惠后高于原价则回落原价
+后端 -> MySQL: 插入 trade_order（状态 1 未付款）
+后端 -> 后端: 生成 outTradeNo
+后端 -> Redis: "SET codeUrl_{客户ID}_{订单号}"
+后端 -> 微信: 预支付 /v3/pay/transactions/native
+微信 -> 后端: 返回 code_url
+后端 -> 前端: "{ payInfo: { codeUrl } }"
+前端 -> 前端: 渲染二维码
+客户 -> 微信: 扫码支付
+微信 -> 后端: 回调 POST /api/front/pay/notify
+后端 -> 后端: 验签 + AES-256-GCM 解密
+后端 -> MySQL: 原始报文落 pay_notify_log
+后端 -> MySQL: 改单 order_status = 3（SQL 守卫 = 1）
+后端 -> 后端: 返回 204 无包体（微信要求）
+后端 -> 前端: WebSocket /websocket/push/message
+前端 -> 客户: 跳转支付成功页

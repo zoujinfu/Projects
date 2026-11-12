@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.MedDepartmentFlowMapper">
+
+    <!-- id 为空时是全表清零 currentCount,调用方需显式传 id 才会只更新单行 -->
+    <update id="updateCurrentCount" parameterType="java.util.Map">
+        update med_department_flow set current_count = #{currentCount}
+        <if test="id != null">
+            where id = #{id}
+        </if>
+    </update>
+    <select id="selectRecommendationsWithWeight" resultType="java.util.Map">
+        select
+            r.id,
+            r.department_name as departmentName,
+            r.weight,
+            r.current_count as currentCount,
+            r.weight,
+            ((r.weight / t.sum) * (r.max_capacity - r.current_count)) as `rank`
+        from med_department_flow r
+        join (select sum(weight) as sum from med_department_flow) t
+        order by `rank` desc
+    </select>
+    <select id="selectRecommendationsWithPriority" resultType="java.util.Map">
+        select id,
+               department_name as departmentName,
+               current_count   as currentCount
+        from med_department_flow
+        order by priority desc, weight
+    </select>
+    <select id="selectAllList" resultType="java.util.Map">
+        select id,
+               department_name as departmentName
+        from med_department_flow
+    </select>
+</mapper>

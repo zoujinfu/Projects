@@ -1,0 +1,95 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 24
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 12; font-size: 22; bold: true }
+  }
+  front: {
+    style: { fill: "#0369a1"; font-color: "#ffffff"; stroke-width: 0; border-radius: 8; font-size: 17; bold: true }
+  }
+  mis: {
+    style: { fill: "#15803d"; font-color: "#ffffff"; stroke-width: 0; border-radius: 8; font-size: 17; bold: true }
+  }
+  app: {
+    style: { fill: "#7c3aed"; font-color: "#ffffff"; stroke-width: 0; border-radius: 8; font-size: 17; bold: true }
+  }
+  ws: {
+    style: { fill: "#b45309"; font-color: "#ffffff"; stroke-width: 0; border-radius: 8; font-size: 17; bold: true }
+  }
+  fb: { style: { fill: "#eff6ff"; stroke: "#3b82f6"; border-radius: 6; font-size: 14 } }
+  mb: { style: { fill: "#f0fdf4"; stroke: "#22c55e"; border-radius: 6; font-size: 14 } }
+  ab: { style: { fill: "#faf5ff"; stroke: "#a855f7"; border-radius: 6; font-size: 14 } }
+  wb: { style: { fill: "#fffbeb"; stroke: "#f59e0b"; border-radius: 6; font-size: 14 } }
+}
+
+title: "接口全景　|　83 条 REST + 1 个 WebSocket　（前缀 /api，HTTPS :8080）" { class: title }
+
+# ============ front ============
+f: "业务端 front　27 条" { class: front }
+
+f1: "/front/goods　套餐 (4)\n────────────────────────\nGET  /front/goods/top4           top4 推荐\nGET  /front/goods/list           分页筛选\nGET  /front/goods/{id}           套餐详情\nGET  /front/goods/snapshot/{id}  快照预览" { class: fb }
+
+f2: "/front/customer　客户 (5)\n────────────────────────\nPOST /front/customer/send-sms    发验证码\nPOST /front/customer/login       验证码登录\nPOST /front/customer/register    注册\nPUT  /front/customer             改资料\nPOST /front/customer/photo       头像上传" { class: fb }
+
+f3: "/front/order　订单 (6)\n────────────────────────\nPOST /front/order/create         下单（QLExpress 计价）\nGET  /front/order/page           订单分页\nGET  /front/order/{id}           订单详情\nPUT  /front/order/close          取消订单\nPOST /front/order/refund         申请退款\nGET  /front/order/payment-result 查支付结果" { class: fb }
+
+f4: "/front/pay　支付 (3)\n────────────────────────\nPOST /front/pay/create   创建支付单\nGET  /front/pay/result   轮询结果 ⚠无鉴权\nPOST /front/pay/notify   微信回调 ⚠无鉴权\nPOST /front/order/refund/notify  退款回调" { class: fb }
+
+f5: "/front/appointment　预约 (3)\n────────────────────────\nGET  /front/appointment/limit    查余量\nPOST /front/appointment          提交预约\nGET  /front/appointment/list     预约列表" { class: fb }
+
+f6: "/front/customer/im　IM (1)\n────────────────────────\nGET  /front/customer/im/sign     UserSig 签名" { class: fb }
+
+# ============ mis ============
+m: "管理端 mis　55 条" { class: mis }
+
+m1: "系统管理 (19)\n────────────────────────\n/mis/user      登录·分页·增改删·密码·状态\n/mis/role      分页·增改删\n/mis/dept      分页·增改删 ⚠部分无鉴权\n权限码：USER:* ROLE:* DEPT:*\nROOT 超级管理员绕过全部校验" { class: mb }
+
+m2: "套餐管理 (8)\n────────────────────────\n/mis/goods     分页·详情·新增·修改·上下架·删除\n/mis/goods/upload-cover    封面图 → MinIO\n/mis/goods/import-exam     体检项 Excel 导入\n权限码：GOODS:SELECT / INSERT / UPDATE / DELETE" { class: mb }
+
+m3: "促销规则 (4)\n────────────────────────\n/mis/rule      分页·新增·修改·删除\nruleContent 为 QLExpress 脚本\n权限码：RULE:*" { class: mb }
+
+m4: "订单管理 (6)\n────────────────────────\n/mis/order     分页·详情·线下退款·同步支付结果\n权限码：ORDER:SELECT / UPDATE" { class: mb }
+
+m5: "体检预约 (9)\n────────────────────────\n/mis/appointment  分页·详情·批量删·签到·今日状态\n                  导检单信息·预约限额\n/mis/checkup      查体检项目·录入结果\n权限码：APPOINTMENT:* CHECKUP:*" { class: mb }
+
+m6: "流量调控 (7)\n────────────────────────\n/mis/flow-regulation  分页·详情·新增·修改·删除\n                      科室名列表·模式开关\n权限码：FLOW_REGULATION:*" { class: mb }
+
+m7: "体检报告 (5)\n────────────────────────\n/mis/report    分页·详情·生成·下载·填运单\n权限码：CHECKUP_REPORT:*\n运单号走华为云 OCR 识别" { class: mb }
+
+m8: "客户 (2)\n────────────────────────\n/mis/customer        分页\n/mis/customer/summary 客户摘要\n权限码：CUSTOMER:* CUSTOMER_IM:*" { class: mb }
+
+# ============ app ============
+a: "App 端　1 条" { class: app }
+a1: "GET /app/flowRegulation/recommendations\n────────────────────────\n读 Redis flow_regulation 列表\n⚠ 无任何鉴权注解\n⚠ Knife4j 未分组，doc.html 看不到" { class: ab }
+
+# ============ WebSocket ============
+w: "WebSocket　1 个" { class: ws }
+w1: "/websocket/push/message\n────────────────────────\n支付结果实时推送\n替代前端轮询 /front/pay/result\n使用 @ServerEndpoint 原生端点" { class: wb }
+
+# ============ 连线 ============
+f -> f1
+f -> f2
+f -> f3
+f -> f4
+f -> f5
+f -> f6
+
+m -> m1
+m -> m2
+m -> m3
+m -> m4
+m -> m5
+m -> m6
+m -> m7
+m -> m8
+
+a -> a1
+
+w -> w1

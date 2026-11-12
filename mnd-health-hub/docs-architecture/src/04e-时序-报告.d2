@@ -1,0 +1,37 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  svc: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  mid: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  db: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+}
+
+后端: Spring Boot { class: svc }
+MySQL: MySQL 8.0 { class: db }
+Mongo: MongoDB { class: db }
+MinIO: MinIO { class: mid }
+
+# 场景五　体检报告定时生成（POI 渲染 → MinIO → 回写状态）
+后端 -> 后端: @Scheduled 凌晨 1-5 点每 20 分钟
+后端 -> MySQL: select50NonReport（10 天前未出报告）
+后端 -> 后端: 空则跳过
+后端 -> 后端: 遍历 ID 提交 ioTaskExecutor
+后端 -> Mongo: 查体检结果 checkup_result
+后端 -> 后端: POI 渲染报告文档
+后端 -> MinIO: 上传报告文件
+后端 -> MySQL: med_exam_report 置已生成 + fileUrl
+后端 -> 后端: 体检结果未录入完整 → 通知相关领导
+前端 -> 后端: GET /api/mis/report/download
+后端 --> 前端: fileUrl（MinIO 直链）

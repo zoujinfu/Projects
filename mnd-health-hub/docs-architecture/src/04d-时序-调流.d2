@@ -1,0 +1,39 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  svc: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  mid: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  db: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+}
+
+后端: Spring Boot { class: svc }
+Redis: Redis 7 { class: mid }
+MySQL: MySQL 8.0 { class: db }
+前端: 前端 Vue3 { class: actor }
+
+# 场景四　科室流量调控（定时刷推荐缓存 → App 端读缓存）
+后端 -> 后端: @Scheduled 每 20 秒触发
+后端 -> Redis: 读 setting#auto_flow_regulation
+后端 -> 后端: true → 自动调流（按权重）
+后端 -> 后端: false → 手动调流（按优先级）
+后端 -> MySQL: selectRecommendationsWithWeight
+后端 -> 后端: rank = (weight/Σweight)×(max_capacity-current_count)
+后端 -> MySQL: selectRecommendationsWithPriority
+后端 -> 后端: order by priority desc, weight
+后端 -> Redis: DEL flow_regulation
+后端 -> Redis: RPUSH flow_regulation 推荐列表
+前端 -> 后端: GET /api/app/flowRegulation/recommendations
+后端 -> Redis: LRANGE flow_regulation 0 -1
+后端 --> 前端: 推荐科室列表（App 端无鉴权）

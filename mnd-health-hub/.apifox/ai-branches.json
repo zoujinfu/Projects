@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "updatedAt": "2026-10-17T10:17:43.551Z",
+  "projects": {
+    "8830292": {
+      "branches": {},
+      "lastGuardError": {
+        "type": "guard_error",
+        "projectId": 8830292,
+        "message": "Automation caller branch required",
+        "createdAt": "2026-10-17T10:17:43.551Z"
+      },
+      "recentEvents": [
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:21.318Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:22.766Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:24.236Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:25.707Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:27.335Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:28.825Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:30.255Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:31.713Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:33.298Z"
+        },
+        {
+          "type": "guard_error",
+          "projectId": 8830292,
+          "message": "Automation caller branch required",
+          "createdAt": "2026-10-17T10:17:43.551Z"
+        }
+      ]
+    }
+  },
+  "recentEvents": [
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:16:52.291Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:16:54.167Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:16:55.645Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:16:57.123Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:16:58.702Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:00.204Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:01.686Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:03.283Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:04.727Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:06.181Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:07.662Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:09.163Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:10.647Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:12.140Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:13.645Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:15.221Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:16.756Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:18.416Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:19.882Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:21.318Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:22.766Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:24.236Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:25.707Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:27.335Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:28.825Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:30.255Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:31.713Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:33.298Z"
+    },
+    {
+      "type": "guard_error",
+      "projectId": 8830292,
+      "message": "Automation caller branch required",
+      "createdAt": "2026-10-17T10:17:43.551Z"
+    }
+  ]
+}

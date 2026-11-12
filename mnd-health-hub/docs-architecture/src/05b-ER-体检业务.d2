@@ -1,0 +1,58 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 26
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 20; bold: true }
+  }
+  tbl: {
+    shape: rectangle
+    style: { fill: "#ffffff"; stroke: "#2563eb"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl2: {
+    shape: rectangle
+    style: { fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl3: {
+    shape: rectangle
+    style: { fill: "#faf5ff"; stroke: "#a855f7"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl4: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#f59e0b"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl5: {
+    shape: rectangle
+    style: { fill: "#fef2f2"; stroke: "#ef4444"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl6: {
+    shape: rectangle
+    style: { fill: "#ecfeff"; stroke: "#06b6d4"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl7: {
+    shape: rectangle
+    style: { fill: "#fdf4ff"; stroke: "#c026d3"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  note: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; stroke-dash: 3; border-radius: 6; font-size: 14 }
+  }
+}
+
+title: "数据模型 ②　体检业务主数据 · 套餐与促销（MySQL）" { class: title }
+
+pkg: "med_exam_package\n────────────────────────────\nid               int      PK\npackage_code     varchar\npackage_name     varchar\ndepartment_exam  text  ◀ 科室项\nlab_exam         text  ◀ 化验项\nmedical_exam     text  ◀ 一般检查\nother_exam       text  ◀ 其他\nexam_items       text\ncover_image      varchar\noriginal_price   decimal\ncurrent_price    decimal\nsales_volume     int\npackage_type     varchar\ntags             varchar\ncategory_id      int\npromotion_id     int   FK\nstatus           tinyint\nmd5_hash         varchar  ◀ 判重\nupdate_time      datetime" { class: tbl2 }
+rule: "promotion_rule\n──────────────────────────────\nrule_id       int  PK\nrule_name     varchar\nrule_content  text  ◀ QLExpress\nremark        varchar" { class: tbl2 }
+snap: "goods_snapshot（MongoDB）\n──────────────────────────\n_id             ObjectId  PK\nid              int       套餐ID\npackage_code    varchar\ndepartment_exam array\nlab_exam        array\nmedical_exam    array\nother_exam      array\nexam_items      array\noriginal_price  decimal\ncurrent_price   decimal ◀ 锁价\nrule_name       varchar\nrule_content    text\nmd5_hash        varchar" { class: tbl6 }
+note1: "⚠ 关键设计\n──────────────────────────\n1) 四类体检项（科室/化验/一般/其他）\n   MySQL 里用 text 存 JSON，进快照才转 array\n\n2) goods_snapshot = 下单时的价格与项目定格\n   订单只引用 snapshot_id，套餐后来改价\n   或删项都不影响已下单订单\n\n3) md5_hash 判重：内容未变则不重建快照\n\n4) promotion_id 可空，无规则按原价×数量结算" { class: note }
+
+pkg -> rule: "promotion_id　多对一"
+pkg -> snap: "下单时生成快照"
+rule -> note1: ""
+snap -> note1: ""

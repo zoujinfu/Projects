@@ -1,0 +1,48 @@
+@import url('../style.less');
+
+// 查询条件里的输入框统一宽度（与 flow_regulation.less 保持一致）
+.input {
+  width: 250px !important;
+}
+
+// 状态筛选按钮组靠右显示
+.mold {
+  float: right;
+  margin-right: 0 !important;
+}
+
+// 姓名列双击可复制「姓名,电话,地址」，用指针光标提示可交互
+.customer-name {
+  cursor: pointer;
+}
+
+.el-alert {
+  margin-bottom: 18px;
+}
+
+.waybill-table {
+  width: 100%;
+  border: solid 1px @border-color-22;
+  border-collapse: collapse;
+  border-spacing: 0;
+  margin-bottom: 35px;
+  th {
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 10px 15px;
+    font-weight: normal;
+    border: solid 1px @border-color-22;
+    background-color: @bg-color-31;
+    color: @font-color-25;
+    width: 125px;
+    text-align: right;
+  }
+  td {
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 10px 15px;
+    font-weight: normal;
+    border: solid 1px @border-color-22;
+    color: @font-color-26;
+  }
+}

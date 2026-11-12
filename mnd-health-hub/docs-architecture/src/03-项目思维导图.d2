@@ -1,0 +1,124 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 26
+  }
+}
+
+classes: {
+  root: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 14; font-size: 24; bold: true }
+  }
+  front: {
+    style: { fill: "#0369a1"; font-color: "#ffffff"; stroke-width: 0; border-radius: 9; font-size: 19; bold: true }
+  }
+  mis: {
+    style: { fill: "#15803d"; font-color: "#ffffff"; stroke-width: 0; border-radius: 9; font-size: 19; bold: true }
+  }
+  app: {
+    style: { fill: "#7c3aed"; font-color: "#ffffff"; stroke-width: 0; border-radius: 9; font-size: 19; bold: true }
+  }
+  tech: {
+    style: { fill: "#b45309"; font-color: "#ffffff"; stroke-width: 0; border-radius: 9; font-size: 19; bold: true }
+  }
+  risk: {
+    style: { fill: "#b91c1c"; font-color: "#ffffff"; stroke-width: 0; border-radius: 9; font-size: 19; bold: true }
+  }
+  card: {
+    style: { fill: "#f8fafc"; stroke: "#94a3b8"; border-radius: 8; font-size: 15; text-transform: none }
+  }
+  cardB: {
+    style: { fill: "#eff6ff"; stroke: "#3b82f6"; border-radius: 8; font-size: 15 }
+  }
+  cardG: {
+    style: { fill: "#f0fdf4"; stroke: "#22c55e"; border-radius: 8; font-size: 15 }
+  }
+  cardP: {
+    style: { fill: "#faf5ff"; stroke: "#a855f7"; border-radius: 8; font-size: 15 }
+  }
+  cardY: {
+    style: { fill: "#fffbeb"; stroke: "#f59e0b"; border-radius: 8; font-size: 15 }
+  }
+  cardR: {
+    style: { fill: "#fef2f2"; stroke: "#ef4444"; border-radius: 8; font-size: 15 }
+  }
+}
+
+root: "美年大健康体检管理系统\nmnd-health-hub\n\n83 条 REST 接口\n196 个 Java 文件 · 1.46 万行" {
+  class: root
+}
+
+# ================= 业务端 front =================
+f: "业务端 front\n27 条接口" { class: front }
+f1: "体检商城（4）\n　· 首页推荐 top4 按分类\n　· 套餐分页 · 价格/排序/分类筛选\n　· 套餐详情 + 四类体检项\n　· 套餐快照预览（锁价）" { class: cardB }
+f2: "客户与登录（5）\n　· 手机号 + 短信验证码登录\n　· 注册 / 资料修改 / 头像上传\n　· 独立会话 StpCustomerUtil\n　　loginType = customer，与 mis 隔离" { class: cardB }
+f3: "订单与支付（11）\n　· 下单：QLExpress 规则实时计价\n　· 订单分页 / 详情 / 取消\n　· 微信 Native 扫码支付\n　· 结果轮询 + WebSocket 推送\n　· 申请退款 / 退款结果回调\n　· 网关双实现：mock / wechat" { class: cardB }
+f4: "体检预约（5）\n　· 查询可选日期余量\n　· 提交预约：Redis Lua 原子扣号源\n　· 预约列表 / 取消预约\n　· 同一订单互斥锁防重复提交" { class: cardB }
+f5: "在线客服 IM（2）\n　· 获取腾讯云 IM UserSig 签名\n　· 客服会话（前端 uikit 接入）" { class: cardB }
+
+# ================= 管理端 mis =================
+m: "管理端 mis\n55 条接口" { class: mis }
+m1: "系统管理 RBAC（19）\n　· 用户：增删改查 / 密码 / 状态\n　· 角色：权限分配\n　· 部门管理\n　· 29 个权限码 · 三级资源模型\n　· ⚠ 权限码无维护接口，需直接改库" { class: cardG }
+m2: "套餐管理（8）\n　· 分页 / 上下架 / 批量删除\n　· 新增修改 · 四类体检项\n　· 封面图上传 MinIO\n　· 体检项 Excel 导入（POI）\n　· md5Hash 判重 + 异步生成快照" { class: cardG }
+m3: "促销规则（4）\n　· 规则列表 / 增 / 改 / 删\n　· ruleContent = QLExpress 脚本\n　· 兜底：优惠后高于原价则回落原价" { class: cardG }
+m4: "订单管理（6）\n　· 多条件分页查询\n　· 订单详情 · 客户 + 套餐快照\n　· 线下退款处理\n　· 支付结果同步（主动查单兜底）" { class: cardG }
+m5: "体检预约管理（9）\n　· 预约分页 / 详情 / 批量删除\n　· 体检签到：人脸比对 + 静态活体\n　· 今日预约状态校验（幂等前置）\n　· 导检单信息 · 科室引导\n　· 预约限额维护" { class: cardG }
+m6: "体检执行（2）\n　· 按预约号 + 科室查体检项目\n　· 录入 / 更新体检结果\n　· 结果落 MongoDB checkup_result" { class: cardG }
+m7: "科室流量调控（7）\n　· 规则增删改查分页\n　· 自动调流：按权重分配余量\n　· 手动调流：按优先级 + 权重\n　· 模式开关存 Redis setting#\n　· 每 20 秒刷新推荐缓存" { class: cardG }
+m8: "体检报告（5）\n　· 报告分页 / 详情\n　· 手动生成（POI 导出）\n　· 下载 · MinIO 直链\n　· 快递运单 OCR（华为云）\n　· 定时批量生成：凌晨 1-5 点" { class: cardG }
+m9: "客户与客服（3）\n　· 客户分页 / 客户摘要\n　· 客服账号获取\n　· 客户定位 · 信标绑定科室" { class: cardG }
+
+# ================= App 端 =================
+a: "App 端\n1 条接口" { class: app }
+a1: "科室分流推荐（1）\n　· GET /app/flowRegulation/recommendations\n　· 直接读 Redis 推荐列表\n　· ⚠ 无任何鉴权注解" { class: cardP }
+
+# ================= 技术架构 =================
+t: "技术架构" { class: tech }
+t1: "框架与依赖\n　· Spring Boot 3.5.6 + Java 21\n　· MyBatis 3.0.5 · 21 个 Mapper XML\n　· Sa-Token 1.44（双 loginType）\n　· Knife4j 4.6 · OpenAPI3" { class: cardY }
+t2: "数据存储\n　· MySQL 8.0 + ShardingSphere-Proxy\n　· Redis 7：缓存 / 会话 / 锁 / 号源\n　· MongoDB 8：快照 + 体检明细\n　· MinIO：签到照片 + 报告文件" { class: cardY }
+t3: "外部云服务\n　· 微信支付 v3 · Native 扫码\n　· 腾讯云 IM · 客服会话\n　· 腾讯云 iai · 人脸 + 活体\n　· 华为云 OCR · 运单识别" { class: cardY }
+t4: "异步与调度\n　· 三套线程池 task / io / cpu\n　· 5 个 @Scheduled 定时任务\n　· Redis key 过期监听关单" { class: cardY }
+
+# ================= 关键机制 =================
+k: "关键机制" { class: risk }
+k1: "并发与一致性\n　· Lua 脚本原子扣减号源\n　· 订单互斥锁 setIfAbsent 10s\n　· 事务提交后再释放锁\n　· 失败回滚 Redis · 重试 3 次\n　· SQL 守卫 order_status 保证幂等" { class: cardR }
+k2: "支付可靠性\n　· 回调验签 + AES-256-GCM 解密\n　· 原始报文落 pay_notify_log\n　· 验签失败也能排查\n　· 主动查单兜底回调丢失\n　· 双通道关单：定时 + Redis 过期" { class: cardR }
+k3: "安全\n　· XSS 过滤器包装 request\n　· 密码加密 PasswordEncryptor\n　· 密钥走环境变量 / local 配置\n　· ⚠ 17 条接口无鉴权，待收敛" { class: cardR }
+k4: "已知缺口\n　· 部门 / 角色管理仍未实现\n　· 体检「完成」状态无 HTTP 入口\n　· Knife4j 未分组 app.controller\n　· 42 个空壳文件已清理（11-11）" { class: cardR }
+
+# ================= 连线 =================
+root -> f
+root -> m
+root -> a
+root -> t
+root -> k
+
+f -> f1
+f -> f2
+f -> f3
+f -> f4
+f -> f5
+
+m -> m1
+m -> m2
+m -> m3
+m -> m4
+m -> m5
+m -> m6
+m -> m7
+m -> m8
+m -> m9
+
+a -> a1
+
+t -> t1
+t -> t2
+t -> t3
+t -> t4
+
+k -> k1
+k -> k2
+k -> k3
+k -> k4

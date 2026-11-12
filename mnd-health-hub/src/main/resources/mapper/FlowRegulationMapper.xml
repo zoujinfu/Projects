@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.FlowRegulationMapper">
+    <insert id="insert" parameterType="com.mnd.healthhub.db.entity.MedExamReportEntity">
+            insert into med_department_flow(department_name, max_capacity, weight, priority, beacon_uuid)
+            values (#{departmentName}, #{maxCapacity}, #{weight}, #{priority}, #{beaconUuid})
+    </insert>
+    <update id="update" parameterType="com.mnd.healthhub.db.entity.MedDepartmentFlowEntity">
+        update med_department_flow
+        set department_name = #{departmentName},
+            max_capacity = #{maxCapacity},
+            weight = #{weight},
+            priority = #{priority},
+            beacon_uuid = #{beaconUuid}
+        where id = #{id}
+    </update>
+    <delete id="deleteBatchIds">
+        delete from med_department_flow where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+    <select id="getDepartmentNames" resultType="java.lang.String">
+        select
+            department_name as departmentName
+        from med_department_flow
+    </select>
+
+    <select id="selectPageList" resultType="com.mnd.healthhub.db.entity.MedDepartmentFlowEntity">
+        select id,
+               department_name as departmentName,
+               current_count   as currentCount,
+               max_capacity    as maxCapacity,
+               weight,
+               priority,
+               beacon_uuid     as beaconUuid
+        from med_department_flow
+        <where>
+            <if test="deptName != null and deptName != ''">
+                and department_name = #{deptName}
+            </if>
+            <if test="beaconUuid != null and beaconUuid != ''">
+                and beacon_uuid = #{beaconUuid}
+            </if>
+        </where>
+        order by priority desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+
+    <select id="selectPageCount" resultType="java.lang.Long">
+        select count(*)
+        from med_department_flow
+        <where>
+            <if test="deptName != null and deptName != ''">
+                and department_name = #{deptName}
+            </if>
+            <if test="beaconUuid != null and beaconUuid != ''">
+                and beacon_uuid = #{beaconUuid}
+            </if>
+        </where>
+    </select>
+    <select id="selectById" resultType="com.mnd.healthhub.db.entity.MedDepartmentFlowEntity"
+            parameterType="java.lang.Integer">
+        select department_name as departmentName,
+               beacon_uuid as beaconUuid,
+               max_capacity as maxCapacity,
+               weight,
+               priority
+        from med_department_flow where id = #{id} limit 1
+    </select>
+<!--    <select id="selectAllDept" resultType="java.util.Map">-->
+<!--        select id,department_name as departmentName from med_department_flow-->
+<!--    </select>-->
+</mapper>

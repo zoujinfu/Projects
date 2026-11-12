@@ -1,0 +1,166 @@
+spring:
+  application:
+    name: mnd-health-hub
+  config:
+    # 本地私有配置（不进 git）：密钥等敏感值放 config/application-local.yaml
+    # optional: 前缀表示文件不存在也不报错，别人克隆仓库后不建这个文件仍能启动
+    import: optional:file:./config/application-local.yaml
+  servlet:
+    multipart:
+      # 允许文件上传
+      enabled: true
+      # 每个文件最大不能超过20MB（与 Service 中的 20MB 校验保持一致）
+      max-file-size: 20MB
+      # HTTP请求不能超过25MB，Spring MVC中的配置，属于二道防线；需大于上面的单文件上限以容纳 multipart 开销
+      max-request-size: 25MB
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  cache:
+    type: redis
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3320/mnd-health?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&nullCatalogMeansCurrent=true
+    username: root
+    # 注意：3320 是 ShardingSphere-Proxy（Cluster 模式），server.yaml 里的 authority 不生效，
+    # ZK /shardingproxy/rules/authority 节点缺失时回落内置账号 root/root（实测非 root 口令会被拒绝）
+    password: ${DB_PASSWORD:}
+    hikari:
+      # HikariCP不需要指定连接池初始大小，它会自动维护。
+      # 最小空闲连接数
+      minimum-idle: 8
+      # 最大连接数
+      maximum-pool-size: 16
+      # 连接超时时间（毫秒）
+      connection-timeout: 60000
+      # 连接测试查询
+      connection-test-query: SELECT 1
+  data:
+    mongodb:
+      uri: ${MONGO_URI:mongodb://127.0.0.1:27017/mnd-health}
+    redis:
+      database: 0
+      host: 127.0.0.1
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      jedis:
+        pool:
+          #连接超时的最大时间
+          max-active: 1000
+          #等待空闲连接的最大等待时间（负数代表一直等待）
+          max-wait: -1ms
+          max-idle: 16
+          min-idle: 8
+
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  ssl:
+    enabled: true
+    key-store-type: PKCS12
+    key-store: classpath:keystore.p12
+    key-store-password: ${KEYSTORE_PASSWORD:}
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.mnd.healthhub.db.entity
+  configuration:
+    #输出执行的SQL语句
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+
+logging:
+  level:
+    #SpringBoot日志级别
+    root: info
+    #MyBatis的日志级别
+    com.mnd.healthhub.db.mapper: warn
+  pattern:
+    console: "%d{yyyy/MM/dd HH:mm:ss}  %-5level  %msg%n"
+
+sa-token:
+  # 在HTTP请求头（Header）中传递令牌时的name，例如发送请求时，这样提交token
+  # const config = {headers: {'satoken': token}};
+  # 为什么不采用cookie发送？为了更好地适配前后端分离、移动APP等非浏览器环境。
+  token-name: satoken
+  # Token 的长久有效期，设置为30天
+  timeout: 2592000
+  # 最低活跃频率有效期（-1表示没有最低活跃频率的限制）
+  active-timeout: -1
+  # 在多人登录同一账号时，是否共用一个 token （为 true 时所有登录共用一个 token, 为 false 时每次登录新建一个 token）
+  is-share: false
+  # token 风格（默认可取值：uuid、simple-uuid、random-32、random-64、random-128、tik）
+  token-style: uuid
+  # 设置为false时，Sa-Token 不会从 Cookie 中读取 Token，也不会自动将 Token 写入 Cookie
+  # 设置为false，因为我们采用HTTP请求头提交
+  is-read-cookie: false
+  # 开启同端互斥(允许异端登录，但PC端只能有一个账号有效，或者移动端只能有一个账号有效)
+  is-concurrent: true
+
+
+
+knife4j:
+  enable: true
+  group:
+    default:
+      group-name: default
+      api-rule: package
+      api-rule-resources:
+        - com.mnd.healthhub.front.controller
+        - com.mnd.healthhub.mis.controller
+
+minio:
+  endpoint: http://127.0.0.1:9000
+  access-key: ${MINIO_ACCESS_KEY:}
+  secret-key: ${MINIO_SECRET_KEY:}
+  bucket: mnd-health
+
+pay:
+  # 支付模式：mock=本地模拟支付（默认，不需要商户号就能跑通全链路）；wechat=真实微信支付
+  mode: mock
+  # 支付结果回调地址：微信服务器（mock 模式下是本地模拟平台）支付成功后 POST 到这里
+  # 想让微信回调到本机需要内网穿透（教程 05 第 1768 行用的是量子互联），把下面换成穿透后的公网地址
+  notify-url: https://127.0.0.1:8080/api/front/pay/notify
+  # 退款结果回调地址：微信退款到账后 POST 到这里（mock 模式下由模拟平台生成 REFUND.SUCCESS 回调）
+  refund-notify-url: https://127.0.0.1:8080/api/front/order/refund/notify
+  # APIv3 密钥：必须是 32 位字符，用于 AES-256-GCM 解密回调报文里的 resource
+  # 接真实商户号时换成自己在微信商户平台设置的 APIv3 密钥
+  api-v3-key: mnd-health-mock-apiv3-key-2026!!
+  # 支付单有效期（秒）：超过该时间未支付，定时任务会把订单置为「超期未付款」
+  pay-timeout-seconds: 1200
+  mock:
+    # mock 模式下二维码指向的「扫码」页面地址（用户扫码等于打开这个页面，点按钮即模拟支付成功）
+    pay-page-url: https://127.0.0.1:8080/api/mock-pay.html
+  wechat:
+    # 以下四项拿到真实商户号后再填（用环境变量注入，避免把商户私钥信息写进仓库）
+    mch-id: ${WECHAT_PAY_MCH_ID:}
+    merchant-serial-no: ${WECHAT_PAY_MERCHANT_SERIAL_NO:}
+    private-key-path: ${WECHAT_PAY_PRIVATE_KEY_PATH:}
+    app-id: ${WECHAT_PAY_APP_ID:}
+
+tencent:
+  im:
+    sdkAppId: ${TENCENT_IM_SDK_APP_ID:}
+    # 密钥不进仓库：从环境变量注入，或写在 config/application-local.yaml（已 gitignore）
+    # 取值见腾讯云 IM 控制台「应用配置 → 密钥」
+    secretKey: ${TENCENT_IM_SECRET_KEY:}
+    managerId: administrator
+    customerServiceId: customer_service_1
+
+  cloud:
+    # 人脸识别（iai）：体检签到做人脸比对 + 静态活体检测 + 人员库同步
+    # 密钥不进仓库：从环境变量注入，或写在 config/application-local.yaml（已 gitignore）
+    # 取值见腾讯云控制台「访问管理 → API 密钥管理」；groupId 需先在人脸控制台创建同名人员库
+    appId: ${TENCENT_CLOUD_APP_ID:}
+    secretId: ${TENCENT_CLOUD_SECRET_ID:}
+    secretKey: ${TENCENT_CLOUD_SECRET_KEY:}
+    face:
+      groupId: mnd-health
+      # ap-beijing：连接腾讯云人脸识别北京地域的服务端点
+      region: ap-beijing
+
+huawei:
+  appKey: ${HUAWEI_APP_KEY:}
+  appSecret: ${HUAWEI_APP_SECRET:}

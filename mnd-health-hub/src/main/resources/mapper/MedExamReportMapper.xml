@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.MedExamReportMapper">
+
+    <insert id="insert" parameterType="java.util.Map">
+        insert into med_exam_report (appointment_id, report_id, status, exam_date, create_time)
+        values (#{appointmentId}, #{reportId}, 1, current_date, now())
+    </insert>
+
+    <update id="update">
+        update med_exam_report
+        <set>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="fileUrl != null and fileUrl != ''">
+                file_url = #{fileUrl},
+            </if>
+            <if test="expressNo != null and expressNo != ''">
+                express_no = #{expressNo},
+            </if>
+            <if test="expressDate != null and expressDate != ''">
+                express_date = #{expressDate},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 插入报告前查重：appointment_id 上有唯一约束，先查一次能把 500 换成可读的 400 -->
+    <select id="countByAppointmentId" resultType="java.lang.Integer">
+        select count(*)
+        from med_exam_report
+        where appointment_id = #{appointmentId}
+    </select>
+
+    <!-- mis 端：体检报告列表分页总数统计 -->
+    <select id="selectPageCountForMis" resultType="java.lang.Long" parameterType="java.util.Map">
+        select count(*)
+        from med_exam_report r
+        join med_exam_appointment a on a.id = r.appointment_id
+        <where>
+            <if test="patientName != null and patientName != ''">
+                a.patient_name like concat('%',#{patientName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and a.phone = #{phone}
+            </if>
+            <if test="status != null">
+                and r.status = #{status}
+            </if>
+            <if test="expressNo != null and expressNo != ''">
+                and r.express_no like concat('%',#{expressNo},'%')
+            </if>
+            <if test="startTime != null and startTime != '' and endTime != null and endTime != ''">
+                and r.create_time &gt;= #{startTime} and r.create_time &lt; #{endTime}
+            </if>
+        </where>
+    </select>
+
+    <!-- mis 端：体检报告列表分页查询 -->
+    <select id="selectPageListForMis" resultType="java.util.Map" parameterType="java.util.Map">
+        select
+            r.id,
+            r.appointment_id as appointmentId,
+            r.report_id as reportId,
+            r.status,
+            r.file_url as fileUrl,
+            r.express_no as expressNo,
+            date_format(r.express_date, '%Y-%m-%d') as expressDate,
+            date_format(r.exam_date, '%Y-%m-%d') as examDate,
+            date_format(r.create_time, '%Y-%m-%d %H:%i:%s') as createTime,
+            a.appointment_no as appointmentNo,
+            a.patient_name as patientName,
+            a.gender,
+            a.phone,
+            a.company,
+            o.order_id as orderId,
+            o.goods_title as goodsTitle,
+            o.out_trade_no as outTradeNo
+        from med_exam_report r
+        join med_exam_appointment a on a.id = r.appointment_id
+        join trade_order o on o.order_id = a.order_id
+        <where>
+            <if test="patientName != null and patientName != ''">
+                a.patient_name like concat('%',#{patientName},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and a.phone = #{phone}
+            </if>
+            <if test="status != null">
+                and r.status = #{status}
+            </if>
+            <if test="expressNo != null and expressNo != ''">
+                and r.express_no like concat('%',#{expressNo},'%')
+            </if>
+            <if test="startTime != null and startTime != '' and endTime != null and endTime != ''">
+                and r.create_time &gt;= #{startTime} and r.create_time &lt; #{endTime}
+            </if>
+        </where>
+        order by r.create_time desc, r.id desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <select id="selectById" resultType="java.util.Map">
+        select appointment_id as appointmentId,
+               report_id      as reportId,
+               status,
+               exam_date      as examDate
+        from med_exam_report
+        where id = #{id} limit 1
+    </select>
+    <select id="select50NonReport" resultType="java.lang.Integer">
+        select id
+        from med_exam_report
+        where status = 1
+          and DATEDIFF(CURRENT_DATE, exam_date) >= 10 limit 50
+    </select>
+</mapper>

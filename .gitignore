@@ -1,0 +1,32 @@
+# ==== 不上传的目录 ====
+# 刷题练习目录，不纳入本仓库
+/leetcode/
+
+# ==== 依赖与构建产物 ====
+node_modules/
+dist/
+dist-ssr/
+target/
+build/
+out/
+coverage/
+*.tsbuildinfo
+*.log
+pnpm-debug.log*
+npm-debug.log*
+
+# ==== IDE / 编辑器本地配置 ====
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.qoder/
+.DS_Store
+Thumbs.db
+
+# ==== 本地私密配置（含密钥，禁止上传）====
+mnd-health-hub/config/
+.env
+.env.*
+*.local

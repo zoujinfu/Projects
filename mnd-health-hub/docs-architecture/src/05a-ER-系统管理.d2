@@ -1,0 +1,64 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 26
+  }
+}
+
+classes: {
+  title: {
+    style: { fill: "#0f172a"; font-color: "#ffffff"; stroke-width: 0; border-radius: 10; font-size: 20; bold: true }
+  }
+  tbl: {
+    shape: rectangle
+    style: { fill: "#ffffff"; stroke: "#2563eb"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl2: {
+    shape: rectangle
+    style: { fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl3: {
+    shape: rectangle
+    style: { fill: "#faf5ff"; stroke: "#a855f7"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl4: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#f59e0b"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl5: {
+    shape: rectangle
+    style: { fill: "#fef2f2"; stroke: "#ef4444"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl6: {
+    shape: rectangle
+    style: { fill: "#ecfeff"; stroke: "#06b6d4"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  tbl7: {
+    shape: rectangle
+    style: { fill: "#fdf4ff"; stroke: "#c026d3"; stroke-width: 2; border-radius: 6; font-size: 15 }
+  }
+  note: {
+    shape: rectangle
+    style: { fill: "#fffbeb"; stroke: "#ca8a04"; stroke-dash: 3; border-radius: 6; font-size: 14 }
+  }
+}
+
+title: "数据模型 ①　系统管理 RBAC · 7 张表（MySQL）" { class: title }
+
+sys_user: "sys_user\n──────────────────────────\nuser_id          int   PK\nusername         varchar\npassword         varchar\nreal_name        varchar\nmobile           varchar\nopen_id          varchar\ndept_id          int   FK\nrole_ids         json  ◀ 多对多\nis_super_admin   tinyint\nuser_status      tinyint" { class: tbl }
+sys_role: "sys_role\n──────────────────────────\nrole_id             int   PK\nrole_name           varchar\nrole_desc           varchar\npermission_ids      json  ◀ 多对多\ndefault_permissions json\nis_system           tinyint" { class: tbl }
+sys_dept: "sys_department\n──────────────────────────\nid          int   PK\ndept_name   varchar\ntelephone   varchar\nemail       varchar\nremark      varchar" { class: tbl }
+sys_perm: "sys_permission\n──────────────────────────\npermission_id    int   PK\npermission_code  varchar\nmodule_id        int   FK\naction_id        int   FK" { class: tbl }
+sys_module: "sys_resource_module\n──────────────────────────\nmodule_id    int   PK\nmodule_code  varchar\nmodule_name  varchar" { class: tbl2 }
+sys_action: "sys_operation_type\n──────────────────────────\nid              int   PK\noperation_code  varchar\noperation_name  varchar" { class: tbl2 }
+sys_config: "sys_config\n──────────────────────────\nconfig_id     int   PK\nconfig_key    varchar\nconfig_value  varchar\nremark        varchar" { class: tbl2 }
+note1: "⚠ 关联方式与已知缺口\n──────────────────────────\n1) 无中间表：sys_user.role_ids 与\n   sys_role.permission_ids 均为 JSON 数组，\n   靠 SQL json_contains 做多对多匹配\n   （sys_user_role / sys_role_permission 不存在）\n\n2) 29 个权限码无任何维护接口\n   （原SysPermissionController是空壳，\n    已于 2026-11-11 删除），只能改库授权\n\n3) sys_config 是 Redis 缓存的源表：\n   启动时 AsyncInitWork 全量载入 setting#*" { class: note }
+
+sys_user -> sys_dept: "dept_id → id　多对一"
+sys_user -> sys_role: "role_ids → role_id　json_contains"
+sys_role -> sys_perm: "permission_ids → permission_id　json_contains"
+sys_perm -> sys_module: "module_id　资源模块"
+sys_perm -> sys_action: "action_id　操作类型"
+sys_config -> note1: "缓存源"

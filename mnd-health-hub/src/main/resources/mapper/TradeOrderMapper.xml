@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.mnd.healthhub.db.mapper.TradeOrderMapper">
+    <delete id="deleteByOrderId" parameterType="java.lang.Long">
+        delete from trade_order where order_id = #{id} and order_status = 2
+    </delete>
+    <select id="selectSummaryByCustomerId" resultType="java.util.Map" parameterType="java.lang.Integer">
+        select total_amount  as totalAmount,
+               count(*)      as totalCount,
+               sum(quantity) as totalQuantity
+        from trade_order
+        where customer_id = #{id}
+    </select>
+    <!-- 下单：回填自增主键 orderId -->
+    <!-- 下单：回填自增主键 orderId（keyProperty 对应 TradeOrderEntity.orderId） -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="orderId">
+        insert into trade_order
+        (out_trade_no, customer_id, goods_id, goods_title,
+         goods_price, goods_image, goods_description, quantity,
+         total_amount, order_status, snapshot_id, create_date)
+        values (#{outTradeNo}, #{customerId}, #{goodsId}, #{goodsTitle},
+                #{goodsPrice}, #{goodsImage}, #{goodsDescription}, #{quantity},
+                #{totalAmount}, 1, #{snapshotId}, current_date)
+    </insert>
+    <select id="selectByOutTradeNo" resultType="com.mnd.healthhub.db.entity.TradeOrderEntity">
+        select *
+        from trade_order
+        where out_trade_no = #{outTradeNo}
+        limit 1
+    </select>
+    <select id="isCustomerReachedDailyLimit" resultType="java.lang.Boolean" parameterType="int">
+        select (
+                   (select count(*)
+                    from trade_order
+                    where customer_id = #{customerId}
+                      and create_date = CURRENT_DATE()
+                      and order_status &lt; 3) &gt;= 10
+                       or
+                   (select count(*)
+                    from trade_order
+                    where customer_id = #{customerId}
+                      and refund_date = CURRENT_DATE()
+                      and order_status = 4) &gt;= 5
+                   ) as illegal
+    </select>
+    <select id="findCustomerIdByOutTradeNo" resultType="java.lang.Integer" parameterType="java.lang.String">
+        select customer_id
+        from trade_order
+        where out_trade_no = #{outTradeNo}
+    </select>
+    <select id="selectCountByCustomerId" resultType="java.lang.Long" parameterType="java.util.Map">
+        select count(*)
+        from trade_order
+        where customer_id = #{customerId}
+        <if test="orderStatus != null and orderStatus != ''">
+            and order_status = #{orderStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (out_trade_no = #{keyword} or goods_title like concat('%',#{keyword},'%'))
+        </if>
+    </select>
+    <select id="selectPageList" resultType="java.util.Map" parameterType="java.util.Map">
+        select
+            o.order_id as id,
+            o.out_trade_no as outTradeNo,
+            o.goods_id as goodsId,
+            o.snapshot_id as snapshotId,
+            o.goods_title as goodsTitle,
+            o.quantity,
+            o.total_amount as totalAmount,
+            o.goods_image as goodsImage,
+            o.goods_description as goodsDescription,
+            o.order_status as orderStatus,
+            if(o.order_status = 1 and timestampdiff(minute ,o.create_time,now()) > 20,true,false) as disabled,
+            date_format(o.create_time,'%Y-%m-%d %H:%i:%s') as createTime,
+            date_format(o.create_date,'%Y-%m-%d') as createDate,
+            count(a.order_id) as appointCount
+        from trade_order o
+        left join med_exam_appointment a on o.order_id = a.order_id
+        where o.customer_id = #{customerId}
+        <if test="orderStatus != null and orderStatus != ''">
+            and o.order_status = #{orderStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            and (o.out_trade_no = #{keyword} or o.goods_title like concat('%',#{keyword},'%'))
+        </if>
+        group by o.order_id
+        order by o.create_time desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <!-- 支付成功：order_status = 1 是幂等守卫，重复回调 / 已关单都不会重复更新 -->
+    <update id="updateStatusAndTransactionId">
+        update trade_order
+        set order_status   = #{status},
+            transaction_id = #{transactionId}
+        where out_trade_no = #{outTradeNo}
+          and order_status = 1
+    </update>
+    <!-- MIS 端「同步付款结果」：订单被超时关单(2)或还是未付款(1)时，客服手动查单补成已付款(3) -->
+    <update id="updatePayment">
+        update trade_order
+        set order_status   = #{status},
+            transaction_id = #{transactionId}
+        where out_trade_no = #{outTradeNo}
+          and order_status in (1, 2)
+    </update>
+    <!-- 到点关单 -->
+    <update id="closeExpiredOrders">
+        update trade_order
+        set order_status = 2
+        where order_status = 1
+          and create_time &lt; date_sub(now(), interval #{minutes} minute)
+    </update>
+    <update id="closeOrder">
+        update trade_order set order_status = 2
+        where timestampdiff(minute ,create_time,now()) &gt; 20
+        and order_status = 1
+    </update>
+    <update id="closeOrderByOutTradeNo">
+        update trade_order
+        set order_status = 2
+        where order_status = 1
+          and out_trade_no = #{outTradeNo}
+    </update>
+
+    <!-- 退款入口：按主键取订单（归属/状态/金额/退款单号一次拿全） -->
+    <select id="selectByOrderId" resultType="com.mnd.healthhub.db.entity.TradeOrderEntity">
+        select *
+        from trade_order
+        where order_id = #{orderId}
+        limit 1
+    </select>
+    <!-- 订单已登记的商户退款单号；null 表示从未发起过退款 -->
+    <select id="findOutRefundNoByOrderId" resultType="java.lang.String">
+        select out_refund_no
+        from trade_order
+        where order_id = #{orderId}
+        limit 1
+    </select>
+    <!-- 可退款订单的支付信息：必须属于当前客户且已付款 -->
+    <select id="findTransactionInfoByOrderIdAndCustomerId" resultType="java.util.Map">
+        select transaction_id as transactionId,
+               total_amount   as totalAmount,
+               out_trade_no   as outTradeNo
+        from trade_order
+        where order_id = #{orderId}
+          and customer_id = #{customerId}
+          and order_status = 3
+        limit 1
+    </select>
+    <!-- 登记退款单号：order_status = 3 且 out_refund_no 为空才允许写，并发重复申请只会成功一次 -->
+    <update id="updateOutRefundNoByOrderId">
+        update trade_order
+        set out_refund_no = #{outRefundNo},
+            refund_date   = current_date(),
+            refund_time   = now()
+        where order_id = #{orderId}
+          and order_status = 3
+          and out_refund_no is null
+    </update>
+    <!-- 退款成功：状态改为「已退款」(4)，order_status = 3 守卫保证回调重复到达只生效一次。
+         线下退款（mis 端）不走 front 的「先登记退款单号」流程，没有 updateOutRefundNoByOrderId 帮忙写时间，
+         所以这里必须自己写 refund_time / refund_date，否则列表的「退款时间」列永远是空，
+         且 isCustomerReachedDailyLimit 的「当日退款 5 次」风控会因 refund_date 为 null 而永远不生效。 -->
+    <update id="updateStatusToRefunded">
+        update trade_order
+        set order_status = 4,
+            refund_date  = current_date(),
+            refund_time  = now()
+        where out_trade_no = #{outTradeNo}
+          and order_status = 3
+    </update>
+
+    <!-- 预约成功：只有已付款(3)的订单才允许流转到已预约(5) -->
+    <update id="updateStatus">
+        update trade_order
+        set order_status = #{orderStatus}
+        where order_id = #{orderId}
+    </update>
+
+
+
+    <!-- 已产生预约的订单不允许退款 -->
+    <select id="countAppointmentsByOrderId" resultType="java.lang.Integer">
+        select count(*)
+        from med_exam_appointment
+        where order_id = #{orderId}
+    </select>
+
+    <!-- 业务端预览商品快照的归属校验：该客户是否真的下过引用此快照的订单。
+         命中数 > 0 才允许查看快照；mis 端不走这条 SQL（customerId 为 null 时跳过校验）。 -->
+    <select id="countByCustomerIdAndSnapshotId" resultType="java.lang.Integer">
+        select count(*)
+        from trade_order
+        where customer_id = #{customerId}
+          and snapshot_id = #{snapshotId}
+    </select>
+
+    <!-- mis 端：订单管理列表分页总数统计 -->
+    <select id="selectPageCountForMis" resultType="java.lang.Long"
+            parameterType="java.util.Map">
+        select count(*)
+        from med_exam_package p
+        join trade_order o on p.id = o.goods_id
+        join crm_customer c on c.id = o.customer_id
+        <where>
+            <if test="packageCode != null and packageCode != ''">
+                p.package_code like concat('%',#{packageCode},'%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and o.goods_title like concat('%',#{keyword},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and c.phone = #{phone}
+            </if>
+            <if test="orderStatus != null and orderStatus != ''">
+                and o.order_status = #{orderStatus}
+            </if>
+            <if test="startTime != null and startTime != '' and endTime != null and endTime != ''">
+                and o.create_time &gt;= #{startTime} and o.create_time &lt; #{endTime}
+            </if>
+            <!-- IM 模块：按客户ID查该客户的订单（客服点开某位客户的会话时使用） -->
+            <if test="customerId != null and customerId != ''">
+                and o.customer_id = #{customerId}
+            </if>
+        </where>
+    </select>
+    <!-- mis 端：订单管理列表分页查询 -->
+    <select id="selectPageListForMis" resultType="java.util.Map"
+            parameterType="java.util.Map">
+        select
+            o.order_id as orderId,
+            o.out_trade_no as outTradeNo,
+            o.transaction_id as transactionId,
+            o.out_refund_no as outRefundNo,
+            o.snapshot_id as snapshotId,
+            o.goods_title as goodsTitle,
+            o.goods_price as goodsPrice,
+            o.quantity,
+            o.total_amount as totalAmount,
+            o.order_status as orderStatus,
+            date_format(o.create_time, '%Y-%m-%d %H:%i:%s') as createTime,
+            date_format(o.create_date, '%Y-%m-%d') as createDate,
+            date_format(o.refund_time, '%Y-%m-%d %H:%i:%s') as refundTime,
+            date_format(o.refund_date, '%Y-%m-%d') as refundDate,
+            c.photo_url as photoUrl,
+            c.customer_name as customerName,
+            c.gender,
+            c.phone,
+            date_format(c.register_time, '%Y-%m-%d %H:%i:%s') as registerTime,
+            count(a.order_id) as appointCount
+        from med_exam_package p
+        join trade_order o on p.id = o.goods_id
+        join crm_customer c on c.id = o.customer_id
+        left join med_exam_appointment a on o.order_id = a.order_id
+        <where>
+            <if test="packageCode != null and packageCode != ''">
+                p.package_code like concat('%',#{packageCode},'%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and o.goods_title like concat('%',#{keyword},'%')
+            </if>
+            <if test="phone != null and phone != ''">
+                and c.phone = #{phone}
+            </if>
+            <if test="orderStatus != null and orderStatus != ''">
+                and o.order_status = #{orderStatus}
+            </if>
+            <if test="startTime != null and startTime != '' and endTime != null and endTime != ''">
+                and o.create_time &gt;= #{startTime} and o.create_time &lt; #{endTime}
+            </if>
+            <!-- IM 模块：按客户ID查该客户的订单（客服点开某位客户的会话时使用） -->
+            <if test="customerId != null and customerId != ''">
+                and o.customer_id = #{customerId}
+            </if>
+        </where>
+        group by o.order_id
+        order by o.create_time desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <select id="checkOrderOwnerShip" resultType="java.lang.Boolean">
+        select count(1) > 0 from trade_order
+        where order_id = #{orderId} and customer_id = #{customerId}
+    </select>
+
+    <!--
+      查订单的体检份数与已完成份数，用于判断订单是否该结算。
+
+      【子查询必须自己起别名 x】
+      原写法子查询里直接写 a.order_id / a.status，而子查询内部并没有给
+      med_exam_appointment 起别名，MySQL 会把这个 a 解析成**外层**那个
+      med_exam_appointment a，于是退化成相关子查询、条件变成常量比较：
+        a.order_id = o.order_id  -> 常量，恒真
+        a.status = 3             -> 取决于外层那条预约的状态
+      最终 count(*) 统计的是整张 med_exam_appointment 表，而不是该订单下的预约。
+      实测：订单 quantity=2、其下 1 条已完成时，n2 算出来是 23（全表行数），
+      导致 n1 == n2 永不成立，订单永远停在「待体检(5)」，且不报任何错。
+    -->
+    <select id="selectOrderIsFinished" resultType="java.util.Map" parameterType="java.lang.String">
+        select
+            o.order_id as orderId,
+            o.quantity as n1,
+            (select count(*) from med_exam_appointment x
+              where x.order_id = o.order_id and x.status = 3) as n2
+        from trade_order o join med_exam_appointment a on o.order_id = a.order_id
+        where a.appointment_no = #{appointmentNo}
+    </select>
+
+    <!--
+      体检份数全部完成时结算订单。
+
+      【为什么把判断写进 UPDATE，而不是先查再判断】
+      完成体检的流程是「先把预约状态改成 3，再判断订单是否该结算」。
+      如果判断走的是先 SELECT 再比较，这次 SELECT 在读写分离下可能落到从库，
+      读到的还是改之前的状态，已完成数算出来是 0，与份数永远不相等，
+      订单就一直停在「待体检(5)」——实测就是这么失败的（日志：份数1 / 已完成0）。
+
+      UPDATE 语句必然路由到写节点，子查询也在同一节点执行，
+      能看到本事务刚写入的预约状态，因此判断是准确的。
+
+      份数未齐时影响 0 行，属正常，调用方不要当错误处理。
+    -->
+    <update id="settleOrderIfAllFinished">
+        update trade_order
+        set order_status = 6
+        where order_id = #{orderId}
+          and order_status != 6
+          and quantity = (
+              select count(*) from med_exam_appointment x
+              where x.order_id = #{orderId} and x.status = 3
+          )
+    </update>
+
+</mapper>

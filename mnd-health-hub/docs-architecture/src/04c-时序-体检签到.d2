@@ -1,0 +1,45 @@
+shape: sequence_diagram
+
+classes: {
+  actor: {
+    style: { fill: "#e0f2fe"; stroke: "#0284c7"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  svc: {
+    style: { fill: "#dcfce7"; stroke: "#16a34a"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  mid: {
+    style: { fill: "#fef9c3"; stroke: "#ca8a04"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  db: {
+    style: { fill: "#fae8ff"; stroke: "#a21caf"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+  ext: {
+    style: { fill: "#f1f5f9"; stroke: "#64748b"; stroke-width: 2; border-radius: 6; font-size: 14; bold: true }
+  }
+}
+
+客户: 客户浏览器 { class: actor }
+前端: 前端 Vue3 { class: actor }
+后端: Spring Boot { class: svc }
+MySQL: MySQL 8.0 { class: db }
+Mongo: MongoDB { class: db }
+MinIO: MinIO { class: mid }
+人脸: 腾讯云 iai { class: ext }
+
+# 场景三　体检签到（人脸活体检测 + MinIO 存照 + MongoDB 建结果单）
+客户 -> 前端: 到达门店，拍照签到
+前端 -> 后端: PUT /api/mis/appointment/checkin
+后端 -> MySQL: 今日是否已预约且未签到
+后端 -> 后端: 状态 0 → 「今日无预约」
+后端 -> 后端: 状态 ≠ 1 → 「已签到，请勿重复」
+后端 -> MySQL: 按 appointmentId 查快照 ID
+后端 -> 人脸: DetectLiveFaceAccurate 活体检测
+人脸 --> 后端: 活体分数
+后端 -> 人脸: CompareFace 与身份证照 1:1 比对
+人脸 --> 后端: 相似度（阈值 50）
+后端 -> 后端: 比对失败 → 返回 false
+后端 -> MinIO: "上传现场照 checkin/身份证_时间戳.jpg"
+后端 -> MySQL: 更新预约状态为已签到（乐观锁 status=1）
+后端 -> Mongo: 查快照体检项（按性别过滤）
+后端 -> Mongo: 插入 checkup_result 体检结果空白单
+后端 --> 前端: R.ok("签到成功")

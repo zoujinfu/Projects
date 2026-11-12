@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.SysConfigMapper">
+    <update id="updateByConfigKey">
+        update sys_config
+        set config_value = #{configValue}
+        where config_key = #{configKey}
+    </update>
+
+    <select id="selectAll" resultType="com.mnd.healthhub.db.entity.SysConfigEntity">
+        select config_id as configId,
+               config_key as configKey,
+               config_value as configValue
+               from sys_config
+    </select>
+</mapper>

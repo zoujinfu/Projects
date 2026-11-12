@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mnd.healthhub.db.mapper.MedExamAppointmentMapper">
+
+    <insert id="insert">
+        insert into med_exam_appointment
+        (appointment_no, order_id, appointment_date, patient_name, gender, id_card_no, birth_date, phone, address,
+         company, status, create_time)
+        values (#{appointmentNo}, #{orderId}, #{appointmentDate}, #{patientName}, #{gender}, #{idCardNo}, #{birthDate},
+                #{phone}, #{address}, #{company}, 1, now())
+    </insert>
+    <!--
+      按主键更新为已签到。
+      【必须按 id 定位，不能按 id_card_no 批量更新】
+      原先写的是 where id_card_no = #{idCardNo} ... status = 1，没有 limit、也没有主键约束，
+      同一个人当天有 2 条预约时会一次改掉 2 行；上层拿到 rows=2 后判 rows != 1 直接抛异常，
+      导致「买两个套餐的顾客永远签不上到」，且回滚后重试仍是 2，死循环。
+      这里带 status = 1 作为乐观锁：并发重复签到只会有一行受影响。
+    -->
+    <update id="updateStatusById">
+        update med_exam_appointment
+        set status = 2, checkin_time = now()
+        where id = #{id} and status = 1
+    </update>
+    <update id="updateStatusByAppointNo">
+        update med_exam_appointment
+        set status = #{status}
+        where appointment_no = #{appointmentNo} and status != 3
+    </update>
+
+    <select id="selectPageList" resultType="java.util.Map">
+        select
+        o.goods_title as goodsTitle,
+        a.patient_name as patientName,
+        a.appointment_date as appointmentDate,
+        a.status,
+        r.file_url as fileUrl
+        from
+        med_exam_appointment a
+        join
+        trade_order o
+        on
+        a.order_id = o.order_id
+        left join
+        med_exam_report r
+        on
+        a.id = r.appointment_id
+        where o.customer_id = #{customerId}
+        <if test="keyword != null and keyword != ''">
+            and (o.goods_title like concat('%',#{keyword},'%') or a.patient_name = #{keyword} or a.phone = #{keyword})
+        </if>
+        <if test="appointmentDate != null and appointmentDate != ''">
+            and a.appointment_date = #{appointmentDate}
+        </if>
+        <if test="status != null">
+            and a.status = #{status}
+        </if>
+        order by a.appointment_date desc
+        limit #{startIndex}, #{pageSize}
+    </select>
+    <select id="selectPageCount" resultType="java.lang.Long">
+        select
+        count(*)
+        from
+        med_exam_appointment a
+        join
+        trade_order o
+        on
+        a.order_id = o.order_id
+        where o.customer_id = #{customerId}
+        <if test="keyword != null and keyword != ''">
+            and (o.goods_title like concat('%',#{keyword},'%') or a.patient_name = #{keyword} or a.phone = #{keyword})
+        </if>
+        <if test="appointmentDate != null and appointmentDate != ''">
+            and a.appointment_date = #{appointmentDate}
+        </if>
+        <if test="status != null">
+            and a.status = #{status}
+        </if>
+    </select>
+
+    <select id="selectPageListForMis" resultType="java.util.Map">
+        SELECT a.id,
+        a.patient_name as patientName,
+        a.gender,
+        CONCAT(SUBSTRING(a.phone,1,3),"****",SUBSTRING(a.phone,8,4)) AS phone,
+        CONCAT(SUBSTRING(a.id_card_no,1,3),"***********",SUBSTRING(a.id_card_no,15,4)) AS idCardNo,
+        TIMESTAMPDIFF(YEAR,a.birth_date,NOW()) AS age,
+        a.company,
+        a.status,
+        o.goods_title AS goodsTitle,
+        o.snapshot_id AS snapshotId
+        FROM med_exam_appointment a
+        JOIN trade_order o ON a.order_id = o.order_id
+        <where>
+            <if test="appointmentDate != null and appointmentDate != ''">
+                AND a.appointment_date = #{appointmentDate}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND a.patient_name LIKE CONCAT("%",#{patientName},"%")
+            </if>
+            <if test="phone != null and phone != ''">
+                AND a.phone = #{phone}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+        </where>
+        ORDER BY a.id DESC
+        LIMIT #{startIndex}, #{pageSize}
+    </select>
+    <select id="selectPageCountForMis" resultType="java.lang.Long">
+        SELECT count(*)
+        FROM med_exam_appointment a
+        <where>
+            <if test="appointmentDate != null and appointmentDate != ''">
+                AND a.appointment_date = #{appointmentDate}
+            </if>
+            <if test="patientName != null and patientName != ''">
+                AND a.patient_name LIKE CONCAT("%",#{patientName},"%")
+            </if>
+            <if test="phone != null and phone != ''">
+                AND a.phone = #{phone}
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteBatchIds">
+        delete from med_exam_appointment where id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+        and status = 1
+    </delete>
+
+    <!--
+      身份核验：按「身份证号 + 姓名 + 性别」三要素匹配当天的预约记录。
+      appointment_date = current_date() 保证只能核验当天的预约（业务规则：非当日预约不能办理签到）。
+      返回 id 供上层按主键更新状态；返回 status 供上层区分：1=未签到，其他=已签到/已结束。
+
+      【必须带 order by】没有它就退化成「随便取一条」：
+      同一个人当天有 2 条预约时，MySQL 可能先返回已签到的那条，
+      于是核验接口告诉前端「已经签到」，而后台其实还有一条没签。
+      优先返回未签到的那条，其次按 id 升序，保证同一份数据每次结果一致。
+    -->
+    <select id="selectAppointInToday" resultType="java.util.Map">
+        select id, status
+        from med_exam_appointment
+        where id_card_no = #{idCardNo}
+          and patient_name = #{patientName}
+          and gender = #{gender}
+          and appointment_date = current_date()
+        order by (status = 1) desc, id asc
+        limit 1
+    </select>
+
+    <select id="selectByAppointNo" resultType="java.util.Map">
+        select id, status
+        from med_exam_appointment
+        where appointment_no = #{appointmentNo}
+        limit 1
+    </select>
+    <select id="selectByAppointmentNo" resultType="java.util.Map" parameterType="java.lang.String">
+        select
+            appointment_no as appointmentNo,
+            patient_name as patientName,
+            gender,
+            phone,
+            TIMESTAMPDIFF(YEAR, birth_date, NOW()) as age,
+            appointment_date as appointmentDate,
+            status
+        from med_exam_appointment
+        where appointment_no = #{appointmentNo} limit 1
+    </select>
+    <select id="selectDataForReport" resultType="java.util.Map">
+        select a.appointment_no                         as uuid,
+               a.patient_name                           as name,
+               a.gender                                 as sex,
+               a.phone                                  as tel,
+               a.birth_date                             as birthday,
+               timestampdiff(year, a.birth_date, now()) as age,
+               ifnull(a.company, '个人体检')            as company,
+               a.appointment_date                       as `date`,
+               o.goods_title                            as goods
+        from med_exam_appointment a
+                 join
+             trade_order o
+             on
+                 a.order_id = o.order_id
+        where a.id = #{id} limit 1
+    </select>
+</mapper>
